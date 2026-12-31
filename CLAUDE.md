@@ -8,4 +8,4 @@ Proyecto Django.
 - **Formato de commit:** `[tipo] descripción`, donde `tipo` es `bugFix` o `Feature`.
   - `[bugFix] Corrige el cálculo del total con descuentos`
   - `[Feature] Añade endpoint de reembolsos`
-- **Confirmar antes de commitear:** antes de cada `git commit`, muestra al usuario el mensaje propuesto y la lista de archivos incluidos, y espera su aprobación explícita. No hagas el commit hasta que diga que sí.
+- **Commits manuales:** nunca hagas `git commit`. Los commits los hace siempre el usuario a mano para verificar el mensaje. Al terminar un cambio, propón el mensaje de commit (con el formato de arriba) y la lista de archivos que debería incluir.
