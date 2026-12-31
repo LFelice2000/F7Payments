@@ -14,16 +14,68 @@
     {% if partidos %}
         <ul class="partidos__lista">
             {% for partido in partidos %}
-                <li class="partido-card">
-                    <div class="partido-card__cabecera">
-                        <span class="partido-card__fecha">{{ partido.fecha|date:"d/m/Y" }} · {{ partido.hora|time:"H:i" }}</span>
-                        <span class="partido-card__precio">{{ partido.precio_por_jugador }} €</span>
-                    </div>
-                    <div class="partido-card__lugar">{{ partido.lugar }}</div>
-                    <div class="partido-card__meta">
-                        Organiza {{ partido.organizador }}
-                        · {{ partido.num_jugadores }} jugadores
-                    </div>
+                <li>
+                    {% if partido.es_organizador or partido.apuntado %}
+                        {# Organizador y jugadores ya apuntados van a la lista de participantes. #}
+                        <a href="{% url 'front:partido_detalle' partido.pk %}" class="partido-card partido-card--{{ partido.estado_temporal }}">
+                            {% include "front/_partido_card.html" %}
+                        </a>
+                    {% else %}
+                        {# Quien no está apuntado ve una ventana para apuntarse. #}
+                        <button type="button" class="partido-card partido-card--{{ partido.estado_temporal }}"
+                                data-dialogo="dialogo-{{ partido.pk }}" aria-haspopup="dialog">
+                            {% include "front/_partido_card.html" %}
+                        </button>
+
+                        <dialog id="dialogo-{{ partido.pk }}" class="dialogo" aria-labelledby="dialogo-{{ partido.pk }}-titulo">
+                            <div class="dialogo__cuerpo">
+                                <div class="dialogo__cabecera">
+                                    <h2 id="dialogo-{{ partido.pk }}-titulo" class="dialogo__titulo">
+                                        {% if partido.estado_temporal == 'pasado' %}Partido finalizado
+                                        {% elif partido.ha_empezado %}Partido en juego
+                                        {% elif partido.completo %}Partido completo
+                                        {% else %}¿Quieres apuntarte?
+                                        {% endif %}
+                                    </h2>
+                                    <form method="dialog">
+                                        <button class="btn-icono dialogo__cerrar" aria-label="Cerrar">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                                <path d="M6 6l12 12M18 6L6 18"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <dl class="dialogo__datos">
+                                    <dt>Cuándo</dt><dd>{{ partido.fecha|date:"l j \d\e F" }} · {{ partido.hora|time:"H:i" }}</dd>
+                                    <dt>Dónde</dt><dd>{{ partido.lugar }}</dd>
+                                    <dt>Plazas</dt><dd>{{ partido.num_inscritos }}/{{ partido.num_jugadores }}</dd>
+                                    <dt>Precio</dt><dd><strong>{{ partido.precio_por_jugador }} €</strong></dd>
+                                </dl>
+
+                                <div class="dialogo__acciones">
+                                    {% if partido.ha_empezado or partido.completo %}
+                                        <form method="dialog" class="dialogo__accion-unica">
+                                            <button class="btn btn--secundario">Cerrar</button>
+                                        </form>
+                                    {% elif not user.is_authenticated %}
+                                        <form method="dialog">
+                                            <button class="btn btn--secundario">Cancelar</button>
+                                        </form>
+                                        <a href="{% url 'front:login' %}?next={% url 'front:partidos_list' %}" class="btn btn--primario">Iniciar sesión</a>
+                                    {% else %}
+                                        <form method="dialog">
+                                            <button class="btn btn--secundario">Cancelar</button>
+                                        </form>
+                                        <form method="post" action="{% url 'front:partido_apuntarse' partido.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn--primario">Apuntarme</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </dialog>
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>
@@ -37,4 +89,20 @@
         <path d="M12 5v14M5 12h14"/>
     </svg>
 </a>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Abre la ventana del partido al pulsar su tarjeta y la cierra al tocar fuera.
+    document.querySelectorAll('[data-dialogo]').forEach(function (tarjeta) {
+        tarjeta.addEventListener('click', function () {
+            document.getElementById(tarjeta.dataset.dialogo).showModal();
+        });
+    });
+    document.querySelectorAll('dialog.dialogo').forEach(function (dialogo) {
+        dialogo.addEventListener('click', function (evento) {
+            if (evento.target === dialogo) dialogo.close();
+        });
+    });
+</script>
 {% endblock %}

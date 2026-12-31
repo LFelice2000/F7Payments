@@ -1,9 +1,11 @@
+import datetime
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
+from django.utils import timezone
 
 from payments.fees import precio_por_jugador
 
@@ -92,4 +94,74 @@ class Partido(models.Model):
 
     def save(self, *args, **kwargs):
         self.precio_por_jugador = precio_por_jugador(self.precio_alquiler, self.num_jugadores)
-        super().save(*args, **kwargs)
+        nuevo = self._state.adding
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if nuevo:
+                # El organizador también juega: ocupa una plaza desde el principio. Su parte ya
+                # está cubierta porque él paga el alquiler, así que su inscripción va como pagada.
+                Inscripcion.objects.get_or_create(
+                    partido=self,
+                    jugador=self.organizador,
+                    defaults={'estado': Inscripcion.Estado.PAGADO},
+                )
+
+    @property
+    def inicio(self):
+        """Fecha y hora de inicio con zona horaria."""
+        return timezone.make_aware(datetime.datetime.combine(self.fecha, self.hora))
+
+    @property
+    def estado_temporal(self):
+        """'hoy', 'futuro' o 'pasado' según la fecha del partido."""
+        hoy = timezone.localdate()
+        if self.fecha == hoy:
+            return 'hoy'
+        return 'futuro' if self.fecha > hoy else 'pasado'
+
+    @property
+    def ha_empezado(self):
+        return self.inicio <= timezone.now()
+
+    @property
+    def num_inscritos(self):
+        # Si la consulta viene anotada (ver front.views) se usa ese valor y se evita otra consulta.
+        if hasattr(self, 'inscritos_count'):
+            return self.inscritos_count
+        return self.inscripciones.count()
+
+    @property
+    def completo(self):
+        return self.num_inscritos >= self.num_jugadores
+
+
+class Inscripcion(models.Model):
+    """Un jugador apuntado a un partido."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente de pago'
+        PAGADO = 'pagado', 'Pagado'
+
+    partido = models.ForeignKey(Partido, on_delete=models.CASCADE, related_name='inscripciones')
+    jugador = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='inscripciones',
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'inscripción'
+        verbose_name_plural = 'inscripciones'
+        ordering = ['creado']
+        constraints = [
+            models.UniqueConstraint(fields=['partido', 'jugador'], name='inscripcion_unica_por_partido'),
+        ]
+
+    def __str__(self):
+        return f'{self.jugador} → {self.partido}'
+
+    @property
+    def es_organizador(self):
+        return self.jugador_id == self.partido.organizador_id

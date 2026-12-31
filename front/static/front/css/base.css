@@ -209,6 +209,103 @@ a {
     background: var(--color-fondo-oscuro);
 }
 
+.btn--secundario {
+    width: 100%;
+    background: #f3f4f6;
+    color: var(--color-texto);
+}
+
+.btn--secundario:active {
+    background: #e5e7eb;
+}
+
+/* Ventana emergente (<dialog>) */
+.dialogo {
+    width: min(100% - 32px, 420px);
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--color-tarjeta);
+    color: var(--color-texto);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.dialogo::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.dialogo__cuerpo {
+    padding: 20px;
+    display: grid;
+    gap: 16px;
+}
+
+.dialogo__cabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dialogo__cabecera form {
+    margin: 0;
+}
+
+.dialogo__titulo {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.dialogo__cerrar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #f3f4f6;
+    color: var(--color-texto);
+    flex-shrink: 0;
+}
+
+.dialogo__datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    margin: 0;
+}
+
+.dialogo__datos dt {
+    color: var(--color-texto-suave);
+    font-size: 0.875rem;
+}
+
+.dialogo__datos dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.dialogo__datos dd::first-letter {
+    text-transform: uppercase;
+}
+
+.dialogo__acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.dialogo__acciones form {
+    margin: 0;
+    display: flex;
+}
+
+.dialogo__acciones .btn {
+    width: 100%;
+}
+
+.dialogo__accion-unica {
+    grid-column: 1 / -1;
+}
+
 .resumen-precio {
     display: grid;
     grid-template-columns: 1fr auto;

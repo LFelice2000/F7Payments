@@ -29,7 +29,7 @@
                     </button>
                 </form>
             {% elif request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'registro' %}
-                <a href="{% url 'front:login' %}" class="barra__enlace">Entrar</a>
+                <a href="{% url 'front:login' %}" class="barra__enlace">Iniciar sesión</a>
             {% endif %}
         </div>
     </header>

@@ -16,12 +16,123 @@
     gap: 12px;
 }
 
+/* Tarjeta de partido: es un enlace (organizador) o un botón (resto), siempre pulsable. */
 .partido-card {
+    display: block;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
     background: var(--color-tarjeta);
     color: var(--color-texto);
     border-radius: var(--radio);
     padding: 16px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.partido-card:active {
+    transform: scale(0.98);
+}
+
+.partido-card:focus-visible {
+    outline: 3px solid var(--color-texto-sobre-fondo);
+    outline-offset: 2px;
+}
+
+.partido-card--pasado {
+    opacity: 0.75;
+}
+
+.partido-card__etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+/* Etiquetas de estado */
+.etiqueta {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.etiqueta--hoy { background: #fef3c7; color: #92400e; }
+.etiqueta--futuro { background: #dcfce7; color: #166534; }
+.etiqueta--pasado { background: #e5e7eb; color: #374151; }
+.etiqueta--apuntado { background: #dbeafe; color: #1e40af; }
+.etiqueta--organizas { background: #f3e8ff; color: #6b21a8; }
+
+/* Pantalla de apuntados (organizador) */
+.detalle {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+}
+
+.detalle .titulo {
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.detalle__subtitulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 8px;
+    font-size: 1.125rem;
+}
+
+.detalle__contador {
+    font-size: 0.875rem;
+    color: var(--color-texto-suave);
+}
+
+.detalle__vacio {
+    margin: 0;
+    color: var(--color-texto-suave);
+}
+
+.apuntados {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: apuntado;
+}
+
+.apuntados__fila {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid #f3f4f6;
+    counter-increment: apuntado;
+}
+
+.apuntados__fila:first-child {
+    border-top: 0;
+}
+
+.apuntados__fila::before {
+    content: counter(apuntado);
+    min-width: 1.5em;
+    color: var(--color-texto-suave);
+    font-size: 0.875rem;
+}
+
+.apuntados__nombre {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .partido-card__cabecera {

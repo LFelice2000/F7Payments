@@ -1,0 +1,22 @@
+<div class="partido-card__etiquetas">
+    {% if partido.estado_temporal == 'hoy' %}
+        <span class="etiqueta etiqueta--hoy">Hoy</span>
+    {% elif partido.estado_temporal == 'futuro' %}
+        <span class="etiqueta etiqueta--futuro">Próximo</span>
+    {% else %}
+        <span class="etiqueta etiqueta--pasado">Finalizado</span>
+    {% endif %}
+    {% if partido.es_organizador %}
+        <span class="etiqueta etiqueta--organizas">Organizas</span>
+    {% elif partido.apuntado %}
+        <span class="etiqueta etiqueta--apuntado">Apuntado</span>
+    {% endif %}
+</div>
+<div class="partido-card__cabecera">
+    <span class="partido-card__fecha">{{ partido.fecha|date:"d/m/Y" }} · {{ partido.hora|time:"H:i" }}</span>
+    <span class="partido-card__precio">{{ partido.precio_por_jugador }} €</span>
+</div>
+<div class="partido-card__lugar">{{ partido.lugar }}</div>
+<div class="partido-card__meta">
+    Organiza {{ partido.organizador }} · {{ partido.num_inscritos }}/{{ partido.num_jugadores }} jugadores
+</div>

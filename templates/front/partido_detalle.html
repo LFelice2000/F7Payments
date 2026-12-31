@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ partido.lugar }} · F7Payments{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'front/css/partidos.css' %}">
+{% endblock %}
+
+{% block barra_inicio %}
+    <a href="{% url 'front:partidos_list' %}" class="btn-icono barra__boton" aria-label="Volver" title="Volver">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+        </svg>
+    </a>
+{% endblock %}
+
+{% block content %}
+<main class="pagina detalle">
+    <h1 class="titulo">{{ partido.lugar }}</h1>
+
+    <section class="tarjeta">
+        <dl class="dialogo__datos">
+            <dt>Cuándo</dt><dd>{{ partido.fecha|date:"l j \d\e F" }} · {{ partido.hora|time:"H:i" }}</dd>
+            <dt>Alquiler</dt><dd>{{ partido.precio_alquiler }} €</dd>
+            <dt>Por jugador</dt><dd><strong>{{ partido.precio_por_jugador }} €</strong></dd>
+        </dl>
+    </section>
+
+    <section class="tarjeta detalle__apuntados">
+        <h2 class="detalle__subtitulo">
+            Apuntados <span class="detalle__contador">{{ inscripciones|length }}/{{ partido.num_jugadores }}</span>
+        </h2>
+
+        {% if inscripciones %}
+            <ol class="apuntados">
+                {% for inscripcion in inscripciones %}
+                    <li class="apuntados__fila">
+                        <span class="apuntados__nombre">{{ inscripcion.jugador.get_full_name }}</span>
+                        {% if inscripcion.es_organizador %}
+                            <span class="etiqueta etiqueta--organizas">Organizador</span>
+                        {% elif inscripcion.estado == 'pagado' %}
+                            <span class="etiqueta etiqueta--futuro">Pagado</span>
+                        {% else %}
+                            <span class="etiqueta etiqueta--hoy">Pendiente</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="detalle__vacio">Todavía no se ha apuntado nadie.</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
