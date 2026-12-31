@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo partido · F7Payments{% endblock %}
+
+{% block barra_inicio %}
+    <a href="{% url 'front:partidos_list' %}" class="btn-icono barra__boton" aria-label="Volver" title="Volver">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+        </svg>
+    </a>
+{% endblock %}
+
+{% block content %}
+<main class="pagina">
+    <h1 class="titulo">Nuevo partido</h1>
+
+    <form method="post" class="tarjeta formulario" novalidate>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="aviso aviso--error">{{ error }}</p>{% endfor %}
+
+        <div class="formulario__fila">
+            {% include "front/_campo.html" with field=form.fecha %}
+            {% include "front/_campo.html" with field=form.hora %}
+        </div>
+        {% include "front/_campo.html" with field=form.lugar %}
+        <div class="formulario__fila">
+            {% include "front/_campo.html" with field=form.num_jugadores %}
+            {% include "front/_campo.html" with field=form.precio_alquiler %}
+        </div>
+
+        <div class="resumen-precio" aria-live="polite">
+            <span>Precio por jugador</span>
+            <strong id="precio-jugador">—</strong>
+            <small>Incluye la comisión de pago ({{ mollie_fee_percent|floatformat:2 }} % + {{ mollie_fee_fixed|floatformat:2 }} €).</small>
+        </div>
+
+        <button type="submit" class="btn btn--primario">Crear partido</button>
+    </form>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Vista previa del precio por jugador. El cálculo definitivo lo hace el servidor (payments/fees.py).
+    (function () {
+        const porcentaje = parseFloat('{{ mollie_fee_percent }}') / 100;
+        const fijo = parseFloat('{{ mollie_fee_fixed }}');
+        const jugadores = document.getElementById('{{ form.num_jugadores.id_for_label }}');
+        const alquiler = document.getElementById('{{ form.precio_alquiler.id_for_label }}');
+        const salida = document.getElementById('precio-jugador');
+
+        function actualizar() {
+            const n = parseInt(jugadores.value, 10);
+            const total = parseFloat(alquiler.value);
+            if (!(n >= 2) || !(total > 0)) { salida.textContent = '—'; return; }
+            const cobro = (total / n + fijo) / (1 - porcentaje);
+            const centimos = Math.ceil(Math.round(cobro * 1e6) / 1e4);
+            salida.textContent = (centimos / 100).toFixed(2).replace('.', ',') + ' €';
+        }
+
+        jugadores.addEventListener('input', actualizar);
+        alquiler.addEventListener('input', actualizar);
+        actualizar();
+    })();
+</script>
+{% endblock %}

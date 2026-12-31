@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Crear cuenta · F7Payments{% endblock %}
+
+{% block content %}
+<main class="pagina">
+    <h1 class="titulo">Crear cuenta</h1>
+
+    <form method="post" class="tarjeta formulario" novalidate>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="aviso aviso--error">{{ error }}</p>{% endfor %}
+        <div class="formulario__fila">
+            {% include "front/_campo.html" with field=form.first_name %}
+            {% include "front/_campo.html" with field=form.last_name %}
+        </div>
+        {% include "front/_campo.html" with field=form.email %}
+        {% include "front/_campo.html" with field=form.password1 %}
+        {% include "front/_campo.html" with field=form.password2 %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn--primario">Crear cuenta</button>
+    </form>
+
+    <p class="pie-formulario">
+        ¿Ya tienes cuenta?
+        <a href="{% url 'front:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Entra</a>
+    </p>
+</main>
+{% endblock %}

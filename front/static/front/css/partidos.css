@@ -1,0 +1,60 @@
+.partidos {
+    /* espacio inferior para que el botón flotante no tape la lista */
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+.partidos__titulo {
+    font-size: 1.5rem;
+    margin: 8px 0 16px;
+}
+
+.partidos__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.partido-card {
+    background: var(--color-tarjeta);
+    color: var(--color-texto);
+    border-radius: var(--radio);
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.partido-card__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 8px;
+}
+
+.partido-card__fecha {
+    font-weight: 600;
+}
+
+.partido-card__precio {
+    font-weight: 700;
+    color: var(--color-acento);
+    white-space: nowrap;
+}
+
+.partido-card__lugar {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+.partido-card__meta {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    color: var(--color-texto-suave);
+}
+
+.partidos__vacio {
+    text-align: center;
+    margin-top: 30vh;
+    opacity: 0.9;
+}

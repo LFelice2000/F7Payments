@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar · F7Payments{% endblock %}
+
+{% block content %}
+<main class="pagina">
+    <h1 class="titulo">Entrar</h1>
+
+    <form method="post" class="tarjeta formulario" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <p class="aviso aviso--error">Email o contraseña incorrectos.</p>
+        {% endif %}
+        {% include "front/_campo.html" with field=form.username %}
+        {% include "front/_campo.html" with field=form.password %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn--primario">Entrar</button>
+    </form>
+
+    <p class="pie-formulario">
+        ¿No tienes cuenta?
+        <a href="{% url 'front:registro' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Regístrate</a>
+    </p>
+</main>
+{% endblock %}

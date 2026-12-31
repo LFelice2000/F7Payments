@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Partidos · F7Payments{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'front/css/partidos.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="pagina partidos">
+    <h1 class="partidos__titulo">Partidos</h1>
+
+    {% if partidos %}
+        <ul class="partidos__lista">
+            {% for partido in partidos %}
+                <li class="partido-card">
+                    <div class="partido-card__cabecera">
+                        <span class="partido-card__fecha">{{ partido.fecha|date:"d/m/Y" }} · {{ partido.hora|time:"H:i" }}</span>
+                        <span class="partido-card__precio">{{ partido.precio_por_jugador }} €</span>
+                    </div>
+                    <div class="partido-card__lugar">{{ partido.lugar }}</div>
+                    <div class="partido-card__meta">
+                        Organiza {{ partido.organizador }}
+                        · {{ partido.num_jugadores }} jugadores
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="partidos__vacio">No hay partidos disponibles.</p>
+    {% endif %}
+</main>
+
+<a href="{% url 'front:partido_create' %}" class="btn-icono fab" aria-label="Crear partido">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+    </svg>
+</a>
+{% endblock %}

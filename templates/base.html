@@ -1,12 +1,47 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#15803d">
     <title>{% block title %}F7Payments{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'front/css/base.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
 <body>
+    <header class="barra">
+        <div class="barra__inicio">
+            {% block barra_inicio %}
+                <a href="{% url 'front:partidos_list' %}" class="barra__marca">F7Payments</a>
+            {% endblock %}
+        </div>
+        <div class="barra__fin">
+            {% if user.is_authenticated %}
+                <span class="barra__usuario">{{ user.first_name }}</span>
+                <form method="post" action="{% url 'front:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-icono barra__boton" aria-label="Cerrar sesión" title="Cerrar sesión">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <path d="M16 17l5-5-5-5"/>
+                            <path d="M21 12H9"/>
+                        </svg>
+                    </button>
+                </form>
+            {% elif request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'registro' %}
+                <a href="{% url 'front:login' %}" class="barra__enlace">Entrar</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="pagina avisos">
+            {% for message in messages %}
+                <p class="aviso aviso--{{ message.tags }}" role="status">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
     {% block extra_js %}{% endblock %}
 </body>

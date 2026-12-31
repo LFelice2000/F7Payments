@@ -10,10 +10,24 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlparse
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Variables de entorno desde .env (en local). En Render se definen en el panel.
+load_dotenv(BASE_DIR / '.env')
+
+SECRET_KEY = os.environ['SECRET_KEY']
+
+# Comisión de Mollie que se repercute en el precio por jugador: porcentaje + fijo (€).
+# Valores por defecto conservadores; ajústalos en .env con las tarifas reales de tu cuenta.
+MOLLIE_FEE_PERCENT = os.environ.get('MOLLIE_FEE_PERCENT', '2.90')
+MOLLIE_FEE_FIXED = os.environ.get('MOLLIE_FEE_FIXED', '0.35')
 
 
 # Quick-start development settings - unsuitable for production
@@ -72,12 +86,34 @@ WSGI_APPLICATION = 'F7Payments.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Local: SQLite. Desplegado: PostgreSQL de Aiven, definiendo DATABASE_URL
+# (la "Service URI" de Aiven: postgres://usuario:clave@host:puerto/db?sslmode=require).
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    _db = urlparse(DATABASE_URL)
+    _db_options = dict(parse_qsl(_db.query))
+    _db_options.setdefault('sslmode', 'require')  # Aiven solo acepta conexiones SSL
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _db.path.lstrip('/'),
+            'USER': unquote(_db.username or ''),
+            'PASSWORD': unquote(_db.password or ''),
+            'HOST': _db.hostname,
+            'PORT': _db.port or 5432,
+            'OPTIONS': _db_options,
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -102,9 +138,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-es'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Madrid'
 
 USE_I18N = True
 
@@ -115,3 +151,10 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+
+# Autenticación: usuario propio que se identifica con email.
+AUTH_USER_MODEL = 'db.Usuario'
+LOGIN_URL = 'front:login'
+LOGIN_REDIRECT_URL = 'front:partidos_list'
+LOGOUT_REDIRECT_URL = 'front:partidos_list'
