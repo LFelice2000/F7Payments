@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Extras F7Payments ---
+.env.*
+media/
+staticfiles/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
