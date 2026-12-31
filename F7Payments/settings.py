@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
@@ -33,10 +34,19 @@ MOLLIE_FEE_FIXED = os.environ.get('MOLLIE_FEE_FIXED', '0.35')
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# DEBUG solo se activa si .env lo pide explícitamente (DEBUG=True). En Render no se define → False.
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = []
+# Hosts permitidos: lista separada por comas en ALLOWED_HOSTS. Render define
+# RENDER_EXTERNAL_HOSTNAME automáticamente con el dominio del servicio.
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+if DEBUG:
+    ALLOWED_HOSTS += ['localhost', '127.0.0.1', '[::1]']
+
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1', '[::1]')]
 
 
 # Application definition
@@ -50,7 +60,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'payments',
     'db',
-    'front'
+    'front',
+    'axes',
 ]
 
 MIDDLEWARE = [
@@ -61,6 +72,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Debe ir el último: bloquea los intentos de login tras demasiados fallos.
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'F7Payments.urls'
@@ -158,3 +171,40 @@ AUTH_USER_MODEL = 'db.Usuario'
 LOGIN_URL = 'front:login'
 LOGIN_REDIRECT_URL = 'front:partidos_list'
 LOGOUT_REDIRECT_URL = 'front:partidos_list'
+
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',  # primero: rechaza si el usuario/IP está bloqueado
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# Contraseñas: hash Argon2 (recomendado por OWASP). Los demás quedan para poder
+# verificar hashes antiguos; Django los actualiza a Argon2 cuando el usuario entra.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
+
+
+# Protección contra fuerza bruta (django-axes).
+AXES_FAILURE_LIMIT = 5                                   # intentos fallidos permitidos
+AXES_COOLOFF_TIME = timedelta(minutes=15)                # duración del bloqueo
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]   # bloquea la combinación email + IP
+AXES_RESET_ON_SUCCESS = True                             # un login correcto reinicia el contador
+AXES_USERNAME_FORM_FIELD = 'username'                    # el LoginView envía el email en el campo "username"
+AXES_LOCKOUT_TEMPLATE = 'front/bloqueado.html'
+# En Render la petición llega a través de un proxy: la IP real va en X-Forwarded-For.
+AXES_IPWARE_PROXY_COUNT = 0 if DEBUG else 1
+AXES_IPWARE_META_PRECEDENCE_ORDER = ['HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR']
+
+
+# HTTPS en producción (Render termina TLS en su proxy y lo indica con X-Forwarded-Proto).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # 1 año
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False

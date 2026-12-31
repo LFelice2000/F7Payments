@@ -49,7 +49,7 @@ def registro(request):
         form = RegistroForm(request.POST)
         if form.is_valid():
             usuario = form.save()
-            login(request, usuario)
+            login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
             if url_has_allowed_host_and_scheme(siguiente, allowed_hosts={request.get_host()}):
                 return redirect(siguiente)
             return redirect('front:partidos_list')

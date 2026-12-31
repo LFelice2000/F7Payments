@@ -85,6 +85,30 @@ class RegistroLoginTests(TestCase):
         respuesta = self.client.post(reverse('front:login'), {'username': 'ana@example.com', 'password': 'clave-segura-123'})
         self.assertRedirects(respuesta, reverse('front:partidos_list'))
 
+    def test_contrasena_guardada_con_argon2(self):
+        usuario = Usuario.objects.create_user(email='ana@example.com', password='clave-segura-123', first_name='Ana', last_name='G')
+        self.assertTrue(usuario.password.startswith('argon2$'))
+        self.assertNotIn('clave-segura-123', usuario.password)
+
+    def test_bloqueo_tras_5_intentos_fallidos(self):
+        Usuario.objects.create_user(email='ana@example.com', password='clave-segura-123', first_name='Ana', last_name='G')
+        url = reverse('front:login')
+        for _ in range(5):
+            self.client.post(url, {'username': 'ana@example.com', 'password': 'incorrecta'})
+        # Ni siquiera con la contraseña correcta se puede entrar mientras dura el bloqueo.
+        respuesta = self.client.post(url, {'username': 'ana@example.com', 'password': 'clave-segura-123'})
+        self.assertEqual(respuesta.status_code, 429)
+        self.assertContains(respuesta, 'Demasiados intentos', status_code=429)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_correcto_reinicia_contador(self):
+        Usuario.objects.create_user(email='ana@example.com', password='clave-segura-123', first_name='Ana', last_name='G')
+        url = reverse('front:login')
+        for _ in range(4):
+            self.client.post(url, {'username': 'ana@example.com', 'password': 'incorrecta'})
+        respuesta = self.client.post(url, {'username': 'ana@example.com', 'password': 'clave-segura-123'})
+        self.assertRedirects(respuesta, reverse('front:partidos_list'))
+
     def test_logout(self):
         usuario = Usuario.objects.create_user(email='ana@example.com', password='x', first_name='Ana', last_name='G')
         self.client.force_login(usuario)
